@@ -1,0 +1,26 @@
+[
+ {
+  "shape": "app asset board",
+  "theme": "refract",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "upload-guide photograph",
+  "nav": "none",
+  "footer": "asset note",
+  "imagery": "user photo plus generated annotated derivative",
+  "photos": [
+   "assets/images/upload-example.jpg",
+   "assets/images/upload-guide.png"
+  ],
+  "entry": "HandScale soft clean future assets",
+  "fingerprint": "asset-board/photo-guide",
+  "sections": [
+   "mark directions",
+   "upload guide"
+  ],
+  "signature": "calibration mark",
+  "waived": [],
+  "prompt": "HandScale icon and suggested-photo flow diagram",
+  "date": "2026-12-03",
+  "mode": "build"
+ }
+]

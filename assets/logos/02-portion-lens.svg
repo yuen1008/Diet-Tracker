@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Portion lens">
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="47" cy="47" r="25" stroke-width="5"/>
+    <path d="M65 66 79 80" stroke-width="6"/>
+    <path d="M34 52c7-12 19-15 27-7-7 12-19 15-27 7Z" stroke-width="4"/>
+    <path d="M39 42c8 4 15 4 22 0M39 59c8-4 15-4 22 0" stroke-width="3"/>
+  </g>
+</svg>

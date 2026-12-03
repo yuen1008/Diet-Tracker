@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Data palm">
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 66V41c0-3 5-3 5 0v16M40 47c0-3 5-3 5 0v10M45 44c0-3 5-3 5 0v13M50 48c0-3 5-3 5 0v9M35 57l-5-6c-3-3-7 1-4 5l11 15c2 3 6 5 10 5h3c9 0 14-6 14-15V50" stroke-width="4"/>
+    <circle cx="30" cy="29" r="4" fill="currentColor" stroke="none"/>
+    <circle cx="50" cy="21" r="4" fill="currentColor" stroke="none"/>
+    <circle cx="70" cy="29" r="4" fill="currentColor" stroke="none"/>
+    <path d="M33 31 47 23M53 23l14 8" stroke-width="3"/>
+  </g>
+</svg>

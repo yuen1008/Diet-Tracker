@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">HandScale recommended meal photo guide</title>
+  <desc id="desc">A meal photo with a hand visible beside it, plus three steps for taking a useful upload photo.</desc>
+  <style>
+    /* Hallmark · asset: upload-guide · genre: modern-minimal · posture: restrained · v2.0.0 */
+    :root { --paper: #f6f5ef; --ink: #1d2a25; --muted: #65746d; --sage: #dce8dc; --signal: #367b70; --rule: #c8d4ca; --white: #ffffff; --font: Inter, ui-sans-serif, system-ui, sans-serif; }
+    .title { fill: var(--ink); font: 600 52px var(--font); letter-spacing: -1.8px; }
+    .lede { fill: var(--muted); font: 400 25px var(--font); }
+    .step-title { fill: var(--ink); font: 600 27px var(--font); }
+    .step-copy { fill: var(--muted); font: 400 20px var(--font); }
+    .number { fill: var(--signal); font: 600 20px var(--font); }
+  </style>
+  <rect width="1600" height="900" fill="var(--paper)"/>
+  <text x="100" y="120" class="title">Frame a photo we can measure</text>
+  <text x="100" y="164" class="lede">Keep your food and hand visible in one clear, top-down shot.</text>
+  <rect x="100" y="230" width="815" height="560" rx="34" fill="var(--white)"/>
+  <rect x="118" y="248" width="779" height="524" rx="22" fill="var(--sage)"/>
+  <image href="images/upload-example.jpg" x="118" y="248" width="779" height="524" preserveAspectRatio="xMidYMid meet" clip-path="url(#photoClip)"/>
+  <defs><clipPath id="photoClip"><rect x="118" y="248" width="779" height="524" rx="22"/></clipPath></defs>
+  <g fill="none" stroke="var(--white)" stroke-linecap="round" stroke-width="5">
+    <path d="M158 308h65M158 308v65M857 308h-65M857 308v65M158 712h65M158 712v-65M857 712h-65M857 712v-65"/>
+    <path d="M764 520h77M802 482v77"/>
+  </g>
+  <g fill="var(--signal)">
+    <circle cx="802" cy="520" r="20"/>
+    <path d="M792 520l7 7 13-15" fill="none" stroke="var(--white)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  </g>
+  <g>
+    <circle cx="1010" cy="300" r="28" fill="var(--sage)"/>
+    <text x="1010" y="307" text-anchor="middle" class="number">1</text>
+    <text x="1062" y="293" class="step-title">Keep your whole hand in frame</text>
+    <text x="1062" y="326" class="step-copy">Place it beside the meal, on the same surface.</text>
+    <path d="M1009 367h430" stroke="var(--rule)" stroke-width="2"/>
+  </g>
+  <g>
+    <circle cx="1010" cy="454" r="28" fill="var(--sage)"/>
+    <text x="1010" y="461" text-anchor="middle" class="number">2</text>
+    <text x="1062" y="447" class="step-title">Show the complete meal</text>
+    <text x="1062" y="480" class="step-copy">Avoid covering ingredients or the container edge.</text>
+    <path d="M1009 521h430" stroke="var(--rule)" stroke-width="2"/>
+  </g>
+  <g>
+    <circle cx="1010" cy="608" r="28" fill="var(--sage)"/>
+    <text x="1010" y="615" text-anchor="middle" class="number">3</text>
+    <text x="1062" y="601" class="step-title">Shoot from directly above</text>
+    <text x="1062" y="634" class="step-copy">Use even light and avoid shadows or blur.</text>
+  </g>
+  <path d="M100 832h1340" stroke="var(--rule)" stroke-width="2"/>
+  <text x="100" y="868" class="lede">HandScale uses your hand measurements to help estimate portion size.</text>
+</svg>
