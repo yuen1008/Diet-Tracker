@@ -252,8 +252,8 @@
                         <div>
                             <label for="geminiModel" class="block text-sm font-medium text-slate-700 mb-1">Vision model</label>
                             <select id="geminiModel" class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white">
-                                <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
-                                <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                                <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+                                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite</option>
                             </select>
                         </div>
                         <div class="flex flex-wrap gap-3 pt-1">
@@ -443,6 +443,8 @@
         const LOCAL_MEALS_KEY = 'handscale-meals-v1';
         const LOCAL_API_KEY = 'handscale-gemini-key-v1';
         const LOCAL_MODEL_KEY = 'handscale-gemini-model-v1';
+        const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+        const SUPPORTED_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
         let isLocalMode = false;
 
         // DOM Elements
@@ -701,11 +703,15 @@
 
         // === Image Upload & Gemini Logic ===
         let currentBase64Image = null;
+        let currentImageMimeType = 'image/jpeg';
 
         function getApiSettings() {
+            const savedModel = localStorage.getItem(LOCAL_MODEL_KEY);
+            const model = SUPPORTED_GEMINI_MODELS.includes(savedModel) ? savedModel : DEFAULT_GEMINI_MODEL;
+            if (savedModel !== model) localStorage.setItem(LOCAL_MODEL_KEY, model);
             return {
                 key: localStorage.getItem(LOCAL_API_KEY) || '',
-                model: localStorage.getItem(LOCAL_MODEL_KEY) || 'gemini-2.0-flash'
+                model
             };
         }
 
@@ -763,6 +769,7 @@
             const reader = new FileReader();
             reader.onload = (event) => {
                 currentBase64Image = event.target.result;
+                currentImageMimeType = file.type || 'image/jpeg';
                 D.imagePreview.src = currentBase64Image;
                 D.imagePreview.classList.remove('hidden');
                 D.uploadPlaceholder.classList.add('opacity-0');
@@ -846,7 +853,7 @@ Respond STRICTLY in JSON format matching this schema:
                         role: "user",
                         parts: [
                             { text: prompt },
-                            { inlineData: { mimeType: "image/jpeg", data: base64Data } }
+                            { inlineData: { mimeType: currentImageMimeType, data: base64Data } }
                         ]
                     }],
                     generationConfig: {
@@ -863,6 +870,10 @@ Respond STRICTLY in JSON format matching this schema:
                 });
 
                 const result = await response.json();
+                if (!response.ok) {
+                    const detail = result?.error?.message || `Request failed with HTTP ${response.status}.`;
+                    throw new Error(`HTTP ${response.status}: ${detail}`);
+                }
                 
                 if (result.candidates && result.candidates.length > 0) {
                     const jsonStr = result.candidates[0].content.parts[0].text;
@@ -880,8 +891,11 @@ Respond STRICTLY in JSON format matching this schema:
                 }
 
             } catch(e) {
-                console.error(e);
-                showToast("Failed to analyze image. Try again.", "error");
+                console.error("Gemini analysis failed:", e);
+                const message = e.message?.includes('HTTP 404')
+                    ? 'Selected model is unavailable. Switch to Gemini 3.8 Flash in API & Local Setup.'
+                    : `Gemini request failed: ${e.message || 'Try again.'}`;
+                showToast(message, "error");
                 setAnalysisState('empty');
             }
         });
@@ -910,6 +924,7 @@ Respond STRICTLY in JSON format matching this schema:
 
         D.discardBtn.addEventListener('click', () => {
             currentBase64Image = null;
+            currentImageMimeType = 'image/jpeg';
             state.currentPendingMeal = null;
             D.imageInput.value = "";
             D.imagePreview.src = "";
