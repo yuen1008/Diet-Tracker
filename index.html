@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HandScale Diet Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .glass-panel { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="text-slate-800 flex h-screen overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col transition-all duration-300 z-20 absolute md:relative h-full transform -translate-x-full md:translate-x-0" id="sidebar">
+        <div class="p-6 flex items-center justify-between">
+            <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-teal-500 flex items-center gap-2">
+                <i data-lucide="scale" class="text-blue-600"></i> HandScale
+            </h1>
+            <button id="closeSidebar" class="md:hidden text-slate-500"><i data-lucide="x"></i></button>
+        </div>
+        <nav class="flex-1 px-4 space-y-2">
+            <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-blue-700 bg-blue-50 transition-colors" data-target="dashboard">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </button>
+            <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors" data-target="calendar">
+                <i data-lucide="calendar"></i> Calendar
+            </button>
+            <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors" data-target="profile">
+                <i data-lucide="user"></i> Profile Setup
+            </button>
+            <button class="nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors" data-target="setup">
+                <i data-lucide="key-round"></i> API & Local Setup
+            </button>
+        </nav>
+        <div class="p-4 border-t border-slate-100 text-xs text-slate-400 text-center">
+            AI-Powered Nutrition
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full relative overflow-y-auto">
+        <!-- Mobile Header -->
+        <header class="md:hidden bg-white border-b border-slate-200 p-4 flex items-center gap-4 sticky top-0 z-10">
+            <button id="openSidebar" class="text-slate-600"><i data-lucide="menu"></i></button>
+            <h1 class="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-teal-500">HandScale</h1>
+        </header>
+
+        <div class="p-6 md:p-10 max-w-5xl mx-auto w-full">
+            
+            <!-- Global Messages (Toast) -->
+            <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
+
+            <!-- DASHBOARD TAB -->
+            <section id="dashboard" class="tab-content active space-y-6">
+                <h2 class="text-2xl font-bold">Today's Overview</h2>
+                
+                <!-- Daily Progress Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <span class="text-slate-500 text-sm font-medium">Calories Left</span>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span class="text-3xl font-bold text-blue-600" id="dashCalsLeft">--</span>
+                            <span class="text-xs text-slate-400">kcal</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full mt-3">
+                            <div class="bg-blue-500 h-1.5 rounded-full" id="dashCalsBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <span class="text-slate-500 text-sm font-medium">Protein</span>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span class="text-2xl font-bold text-slate-800" id="dashProtein">--</span>
+                            <span class="text-xs text-slate-400" id="dashTargetProtein">/ -- g</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full mt-3">
+                            <div class="bg-indigo-500 h-1.5 rounded-full" id="dashProteinBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <span class="text-slate-500 text-sm font-medium">Carbs</span>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span class="text-2xl font-bold text-slate-800" id="dashCarbs">--</span>
+                            <span class="text-xs text-slate-400" id="dashTargetCarbs">/ -- g</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full mt-3">
+                            <div class="bg-teal-500 h-1.5 rounded-full" id="dashCarbsBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <span class="text-slate-500 text-sm font-medium">Fat</span>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span class="text-2xl font-bold text-slate-800" id="dashFat">--</span>
+                            <span class="text-xs text-slate-400" id="dashTargetFat">/ -- g</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full mt-3">
+                            <div class="bg-orange-400 h-1.5 rounded-full" id="dashFatBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Action Area: Upload & Analyze -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden mt-8">
+                    <div class="p-6 md:p-8 grid md:grid-cols-2 gap-8">
+                        
+                        <!-- Upload Side -->
+                        <div class="flex flex-col gap-4">
+                            <div>
+                                <h3 class="text-lg font-bold mb-1">Log a Meal</h3>
+                                <p class="text-sm text-slate-500">Upload a photo containing your food and your hand for scale.</p>
+                            </div>
+                            
+                            <label class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-2xl bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer p-6 relative overflow-hidden group min-h-[200px]" id="dropZone">
+                                <input type="file" id="mealImageInput" class="hidden" accept="image/*">
+                                <div id="uploadPlaceholder" class="flex flex-col items-center text-center text-slate-400 group-hover:text-blue-500 transition-colors">
+                                    <i data-lucide="image-plus" class="w-10 h-10 mb-3"></i>
+                                    <span class="font-medium">Click or drag photo here</span>
+                                    <span class="text-xs mt-1">Include hand for AI scale reference</span>
+                                </div>
+                                <img id="imagePreview" class="absolute inset-0 w-full h-full object-cover hidden z-10" />
+                            </label>
+                            
+                            <button id="analyzeBtn" class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                <i data-lucide="sparkles" class="w-4 h-4"></i> Analyze with Gemini AI
+                            </button>
+                            <p id="apiHint" class="text-xs text-slate-500 text-center">Add a Gemini API key in API & Local Setup before analyzing.</p>
+                        </div>
+
+                        <!-- Results Side -->
+                        <div class="bg-slate-50 rounded-2xl p-6 flex flex-col" id="resultsContainer">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-sm font-bold text-slate-600 uppercase tracking-wider">Analysis Result</h3>
+                                <span class="text-2xl" id="resultEmoji">🍽️</span>
+                            </div>
+                            
+                            <div id="loadingState" class="hidden flex-1 flex flex-col items-center justify-center text-slate-400 gap-3">
+                                <div class="loader"></div>
+                                <p class="text-sm animate-pulse">Gemini is analyzing portions...</p>
+                            </div>
+
+                            <div id="emptyResultState" class="flex-1 flex flex-col items-center justify-center text-slate-400 text-center px-4">
+                                <i data-lucide="scan-line" class="w-12 h-12 mb-3 opacity-20"></i>
+                                <p class="text-sm">Upload an image and hit analyze to see estimated nutritional values here.</p>
+                            </div>
+
+                            <div id="actualResults" class="hidden flex-1 flex flex-col">
+                                <h4 class="text-xl font-bold text-slate-800 mb-4 capitalize" id="resultFoodName">Food Name</h4>
+                                
+                                <div class="grid grid-cols-2 gap-3 mb-6">
+                                    <div class="bg-white p-3 rounded-xl border border-slate-200">
+                                        <div class="text-xs text-slate-500">Calories</div>
+                                        <div class="font-bold text-lg" id="resCals">0 kcal</div>
+                                    </div>
+                                    <div class="bg-white p-3 rounded-xl border border-slate-200">
+                                        <div class="text-xs text-slate-500">Protein</div>
+                                        <div class="font-bold text-lg" id="resProtein">0g</div>
+                                    </div>
+                                    <div class="bg-white p-3 rounded-xl border border-slate-200">
+                                        <div class="text-xs text-slate-500">Carbs</div>
+                                        <div class="font-bold text-lg" id="resCarbs">0g</div>
+                                    </div>
+                                    <div class="bg-white p-3 rounded-xl border border-slate-200">
+                                        <div class="text-xs text-slate-500">Fat</div>
+                                        <div class="font-bold text-lg" id="resFat">0g</div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 mb-4">
+                                    <h5 class="text-xs font-bold text-blue-800 uppercase tracking-wide mb-1 flex items-center gap-1">
+                                        <i data-lucide="info" class="w-3 h-3"></i> AI Recommendation
+                                    </h5>
+                                    <p class="text-sm text-blue-900 leading-relaxed" id="resRecommendation">Recommendation goes here.</p>
+                                </div>
+
+                                <div class="mt-auto pt-4 flex gap-3">
+                                    <button id="discardBtn" class="flex-1 py-2.5 px-4 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl font-medium transition-colors text-sm">Discard</button>
+                                    <button id="saveMealBtn" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors text-sm shadow-sm shadow-blue-200">Log Meal</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Today's Logs -->
+                <div>
+                    <h3 class="text-lg font-bold mb-4">Logged Today</h3>
+                    <div id="todaysMealsList" class="space-y-3">
+                        <!-- Meal cards injected here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- API & LOCAL SETUP TAB -->
+            <section id="setup" class="tab-content space-y-6">
+                <div class="max-w-3xl mx-auto">
+                    <h2 class="text-2xl font-bold mb-2">API & local setup</h2>
+                    <p class="text-slate-500 mb-8">Your key, profile, and meal history stay in this browser when local mode is enabled.</p>
+
+                    <div class="grid md:grid-cols-3 gap-4 mb-6">
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:border-blue-300 transition-colors">
+                            <i data-lucide="key" class="text-blue-600 w-5 h-5 mb-3"></i>
+                            <h3 class="font-bold">1. Get a free key</h3>
+                            <p class="text-sm text-slate-500 mt-1">Open Google AI Studio and create a Gemini API key.</p>
+                        </a>
+                        <a href="https://ai.google.dev/gemini-api/docs" target="_blank" rel="noopener noreferrer" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:border-blue-300 transition-colors">
+                            <i data-lucide="book-open" class="text-blue-600 w-5 h-5 mb-3"></i>
+                            <h3 class="font-bold">2. Check quota</h3>
+                            <p class="text-sm text-slate-500 mt-1">Review Gemini free-tier availability and limits for your account.</p>
+                        </a>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                            <i data-lucide="monitor-up" class="text-blue-600 w-5 h-5 mb-3"></i>
+                            <h3 class="font-bold">3. Run locally</h3>
+                            <p class="text-sm text-slate-500 mt-1">Use a small local web server for the most reliable browser access.</p>
+                        </div>
+                    </div>
+
+                    <form id="apiSetupForm" class="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 md:p-8 space-y-5">
+                        <div class="flex items-start gap-3 bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm text-amber-900">
+                            <i data-lucide="shield-check" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                            <p>Your API key is saved only in this browser's local storage. Do not use a shared computer, publish the key with this HTML file, or commit it to a repository.</p>
+                        </div>
+                        <div>
+                            <label for="geminiApiKey" class="block text-sm font-medium text-slate-700 mb-1">Gemini API key</label>
+                            <div class="flex gap-2">
+                                <input type="password" id="geminiApiKey" autocomplete="off" placeholder="Paste the key created in Google AI Studio" class="flex-1 rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                                <button type="button" id="toggleApiKey" class="px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Show or hide API key"><i data-lucide="eye"></i></button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="geminiModel" class="block text-sm font-medium text-slate-700 mb-1">Vision model</label>
+                            <select id="geminiModel" class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white">
+                                <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+                                <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-wrap gap-3 pt-1">
+                            <button type="submit" class="py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors">Save local API settings</button>
+                            <button type="button" id="clearApiKey" class="py-3 px-5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl font-medium transition-colors">Remove saved key</button>
+                        </div>
+                    </form>
+
+                    <div class="mt-6 bg-slate-900 rounded-2xl p-5 text-slate-100">
+                        <div class="flex items-center justify-between gap-4 mb-2">
+                            <h3 class="font-bold">Recommended local launch</h3>
+                            <button type="button" id="copyLocalCommand" class="shrink-0 text-sm px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20">Copy command</button>
+                        </div>
+                        <code class="block text-sm text-slate-300 break-all">cd "Diet Tracker" && python3 -m http.server 8080</code>
+                        <p class="text-sm text-slate-400 mt-2">Then open <span class="text-slate-200">http://localhost:8080/diet_tracker_app.html</span>. Keep the terminal open while using the app.</p>
+                    </div>
+
+                    <div class="mt-6 bg-slate-50 border border-slate-100 rounded-2xl p-5 text-sm text-slate-600">
+                        <h3 class="font-bold text-slate-800 mb-2">Before your first analysis</h3>
+                        <ol class="list-decimal list-inside space-y-1">
+                            <li>Complete Profile Setup and enter your hand length and palm width in centimeters.</li>
+                            <li>Place your hand flat beside the food, in the same photo and roughly the same depth.</li>
+                            <li>Upload the image, review the estimate, then log the meal.</li>
+                        </ol>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CALENDAR TAB -->
+            <section id="calendar" class="tab-content space-y-6">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-2xl font-bold">Meal Calendar</h2>
+                    <div class="flex items-center gap-4 bg-white px-4 py-2 rounded-xl shadow-sm border border-slate-100">
+                        <button id="prevMonthBtn" class="text-slate-400 hover:text-slate-800"><i data-lucide="chevron-left"></i></button>
+                        <span id="calendarMonthYear" class="font-semibold text-slate-700 w-32 text-center">Month YYYY</span>
+                        <button id="nextMonthBtn" class="text-slate-400 hover:text-slate-800"><i data-lucide="chevron-right"></i></button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="grid grid-cols-7 text-center border-b border-slate-100 bg-slate-50">
+                        <div class="py-3 text-xs font-semibold text-slate-500">Sun</div>
+                        <div class="py-3 text-xs font-semibold text-slate-500">Mon</div>
+                        <div class="py-3 text-xs font-semibold text-slate-500">Tue</div>
+                        <div class="py-3 text-xs font-semibold text-slate-500">Wed</div>
+                        <div class="py-3 text-xs font-semibold text-slate-500">Thu</div>
+                        <div class="py-3 text-xs font-semibold text-slate-500">Fri</div>
+                        <div class="py-3 text-xs font-semibold text-slate-500">Sat</div>
+                    </div>
+                    <div id="calendarGrid" class="grid grid-cols-7 auto-rows-[100px] md:auto-rows-[120px]">
+                        <!-- Calendar days injected here -->
+                    </div>
+                </div>
+                
+                <!-- Day Detail Modal (Hidden by default) -->
+                <div id="dayDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div class="bg-white rounded-3xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[80vh]">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                            <h3 class="font-bold text-lg" id="modalDateTitle">Date</h3>
+                            <button class="text-slate-400 hover:text-slate-700 closeModal"><i data-lucide="x"></i></button>
+                        </div>
+                        <div class="p-5 overflow-y-auto flex-1 space-y-4" id="modalMealsList">
+                            <!-- Selected day meals injected here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PROFILE SETUP TAB -->
+            <section id="profile" class="tab-content space-y-6">
+                <div class="max-w-2xl mx-auto">
+                    <h2 class="text-2xl font-bold mb-2">Personal Setup</h2>
+                    <p class="text-slate-500 mb-8">Enter your details so we can calculate your baseline goals and give AI context for portion estimation.</p>
+
+                    <form id="profileForm" class="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 md:p-8 space-y-6">
+                        
+                        <div class="grid grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Current Weight (kg)</label>
+                                <input type="number" id="pWeight" required class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Height (cm)</label>
+                                <input type="number" id="pHeight" required class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Age</label>
+                                <input type="number" id="pAge" required class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Gender</label>
+                                <select id="pGender" class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white">
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-100 pt-6">
+                            <h3 class="text-md font-bold mb-4 flex items-center gap-2"><i data-lucide="hand" class="text-blue-500 w-5 h-5"></i> Hand Measurements</h3>
+                            <p class="text-xs text-slate-500 mb-4">Measure your hand from base of palm to tip of middle finger (length) and across the palm (width) in cm. This acts as a reliable scale for the AI vision model.</p>
+                            <div class="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Hand Length (cm)</label>
+                                    <input type="number" step="0.1" id="pHandLength" required class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Hand Width (cm)</label>
+                                    <input type="number" step="0.1" id="pHandWidth" required class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-100 pt-6">
+                            <h3 class="text-md font-bold mb-4 flex items-center gap-2"><i data-lucide="target" class="text-teal-500 w-5 h-5"></i> Goals</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Target Fat Loss per week (kg)</label>
+                                    <select id="pFatLoss" class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white">
+                                        <option value="0.25">0.25 kg / week (Mild)</option>
+                                        <option value="0.5" selected>0.5 kg / week (Standard)</option>
+                                        <option value="0.75">0.75 kg / week (Aggressive)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Activity Level</label>
+                                    <select id="pActivity" class="w-full rounded-xl border-slate-200 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white">
+                                        <option value="1.2">Sedentary</option>
+                                        <option value="1.375">Lightly Active</option>
+                                        <option value="1.55">Moderately Active</option>
+                                        <option value="1.725">Very Active</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Computed Goals Preview -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 mt-4 flex items-center justify-between hidden" id="computedGoalsBox">
+                            <div>
+                                <div class="text-xs text-slate-500 font-medium">Calculated Daily Target</div>
+                                <div class="font-bold text-lg text-slate-800"><span id="calcTargetCals">--</span> kcal</div>
+                            </div>
+                            <div class="flex gap-4 text-sm font-medium text-slate-600">
+                                <div>P: <span id="calcP">--</span>g</div>
+                                <div>C: <span id="calcC">--</span>g</div>
+                                <div>F: <span id="calcF">--</span>g</div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors shadow-sm shadow-blue-200">Save Profile</button>
+                    </form>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Firebase SDKs & App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, query, where, getDocs, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // === Environment Variables & Setup ===
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-handscale-app';
+        const fbConfigStr = typeof __firebase_config !== 'undefined' ? __firebase_config : '{}';
+        let firebaseConfig = {};
+        try {
+            firebaseConfig = JSON.parse(fbConfigStr);
+        } catch (e) {
+            console.error("Invalid firebase config");
+        }
+
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Application State
+        const state = {
+            userId: null,
+            profile: null,
+            todayMeals: [],
+            allMeals: [],
+            currentPendingMeal: null,
+            currentMonth: new Date()
+        };
+        const LOCAL_PROFILE_KEY = 'handscale-profile-v1';
+        const LOCAL_MEALS_KEY = 'handscale-meals-v1';
+        const LOCAL_API_KEY = 'handscale-gemini-key-v1';
+        const LOCAL_MODEL_KEY = 'handscale-gemini-model-v1';
+        let isLocalMode = false;
+
+        // DOM Elements
+        const D = {
+            sidebar: document.getElementById('sidebar'),
+            openSidebar: document.getElementById('openSidebar'),
+            closeSidebar: document.getElementById('closeSidebar'),
+            tabs: document.querySelectorAll('.tab-content'),
+            navBtns: document.querySelectorAll('.nav-btn'),
+            toastContainer: document.getElementById('toastContainer'),
+            
+            // Profile
+            profileForm: document.getElementById('profileForm'),
+            computedGoalsBox: document.getElementById('computedGoalsBox'),
+            
+            // Dashboard
+            imageInput: document.getElementById('mealImageInput'),
+            imagePreview: document.getElementById('imagePreview'),
+            uploadPlaceholder: document.getElementById('uploadPlaceholder'),
+            analyzeBtn: document.getElementById('analyzeBtn'),
+            
+            // Result UI
+            loadingState: document.getElementById('loadingState'),
+            emptyResultState: document.getElementById('emptyResultState'),
+            actualResults: document.getElementById('actualResults'),
+            discardBtn: document.getElementById('discardBtn'),
+            saveMealBtn: document.getElementById('saveMealBtn'),
+            todaysMealsList: document.getElementById('todaysMealsList'),
+            
+            // Calendar
+            calendarGrid: document.getElementById('calendarGrid'),
+            calendarMonthYear: document.getElementById('calendarMonthYear'),
+            prevMonthBtn: document.getElementById('prevMonthBtn'),
+            nextMonthBtn: document.getElementById('nextMonthBtn'),
+            modal: document.getElementById('dayDetailModal'),
+            closeModals: document.querySelectorAll('.closeModal')
+        };
+
+        // Firebase Initialization
+        let app, db, auth;
+        if (Object.keys(firebaseConfig).length > 0) {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            authenticateUser();
+        } else {
+            isLocalMode = true;
+            state.userId = 'local-browser-user';
+            loadLocalData();
+            showToast("Local mode is on. Your data stays in this browser.", "info");
+        }
+
+        function loadLocalData() {
+            try {
+                const savedProfile = localStorage.getItem(LOCAL_PROFILE_KEY);
+                const savedMeals = localStorage.getItem(LOCAL_MEALS_KEY);
+                state.profile = savedProfile ? JSON.parse(savedProfile) : null;
+                state.allMeals = savedMeals ? JSON.parse(savedMeals) : [];
+                const todayStr = new Date().toISOString().split('T')[0];
+                state.todayMeals = state.allMeals.filter(m => m.dateStr === todayStr);
+                if (state.profile) {
+                    populateProfileForm();
+                    updateDashboardStats();
+                }
+                renderTodayMeals();
+            } catch (error) {
+                console.error('Could not read local data', error);
+                showToast('Could not read local data.', 'error');
+            }
+        }
+
+        function saveLocalData() {
+            localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(state.profile));
+            localStorage.setItem(LOCAL_MEALS_KEY, JSON.stringify(state.allMeals));
+        }
+
+        async function authenticateUser() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        state.userId = user.uid;
+                        loadUserProfile();
+                        loadMeals();
+                    }
+                });
+            } catch (err) {
+                console.error("Auth error:", err);
+                showToast("Authentication failed.", "error");
+            }
+        }
+
+        // === UI Helpers ===
+        function switchTab(tabId) {
+            D.tabs.forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            D.navBtns.forEach(b => {
+                if(b.dataset.target === tabId) {
+                    b.classList.remove('text-slate-600', 'hover:bg-slate-50');
+                    b.classList.add('text-blue-700', 'bg-blue-50');
+                } else {
+                    b.classList.add('text-slate-600', 'hover:bg-slate-50');
+                    b.classList.remove('text-blue-700', 'bg-blue-50');
+                }
+            });
+            
+            if(window.innerWidth < 768) {
+                D.sidebar.classList.add('-translate-x-full');
+            }
+
+            if(tabId === 'calendar') renderCalendar();
+        }
+
+        D.navBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchTab(btn.dataset.target);
+            });
+        });
+
+        D.openSidebar.addEventListener('click', () => D.sidebar.classList.remove('-translate-x-full'));
+        D.closeSidebar.addEventListener('click', () => D.sidebar.classList.add('-translate-x-full'));
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-green-500' : type === 'warning' ? 'bg-orange-500' : 'bg-slate-800';
+            toast.className = `${bg} text-white px-4 py-3 rounded-lg shadow-lg text-sm flex items-center gap-2 transform transition-all duration-300 translate-x-full opacity-0`;
+            toast.innerHTML = `<i data-lucide="${type==='error'?'alert-circle':type==='success'?'check-circle':'info'}" class="w-4 h-4"></i> ${message}`;
+            D.toastContainer.appendChild(toast);
+            lucide.createIcons({root: toast});
+            
+            // animate in
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // === Profile Logic ===
+        async function loadUserProfile() {
+            if (!state.userId) return;
+            const profileRef = doc(db, 'artifacts', appId, 'users', state.userId, 'profile', 'data');
+            
+            onSnapshot(profileRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    state.profile = docSnap.data();
+                    populateProfileForm();
+                    updateDashboardStats();
+                } else {
+                    showToast("Please complete your profile setup.", "info");
+                    switchTab('profile');
+                }
+            }, (error) => {
+                console.error("Error fetching profile", error);
+            });
+        }
+
+        function populateProfileForm() {
+            const p = state.profile;
+            if(!p) return;
+            document.getElementById('pWeight').value = p.weight;
+            document.getElementById('pHeight').value = p.height;
+            document.getElementById('pAge').value = p.age;
+            document.getElementById('pGender').value = p.gender;
+            document.getElementById('pHandLength').value = p.handLength;
+            document.getElementById('pHandWidth').value = p.handWidth;
+            document.getElementById('pFatLoss').value = p.targetFatLoss;
+            document.getElementById('pActivity').value = p.activityLevel;
+            updateProfileGoalPreview();
+        }
+
+        function calculateGoals(weight, height, age, gender, activityLevel, targetFatLoss) {
+            // Mifflin-St Jeor Equation
+            let bmr = (10 * weight) + (6.25 * height) - (5 * age);
+            bmr = gender === 'male' ? bmr + 5 : bmr - 161;
+            
+            const tdee = bmr * activityLevel;
+            // 1kg fat = ~7700 kcal. 
+            // targetFatLoss per week (kg) -> daily deficit = (targetFatLoss * 7700) / 7
+            const dailyDeficit = (targetFatLoss * 7700) / 7;
+            const targetCals = Math.max(1200, Math.round(tdee - dailyDeficit)); // Floor at 1200
+            
+            // Macros: Protein: 2.2g/kg (high protein for fat loss preservation), Fat: 25% of cals, Carbs: Rest
+            const protein = Math.round(weight * 2.2);
+            const fat = Math.round((targetCals * 0.25) / 9);
+            const carbs = Math.round((targetCals - (protein * 4) - (fat * 9)) / 4);
+
+            return { targetCals, protein, carbs, fat };
+        }
+
+        function updateProfileGoalPreview() {
+            const w = parseFloat(document.getElementById('pWeight').value);
+            const h = parseFloat(document.getElementById('pHeight').value);
+            const a = parseFloat(document.getElementById('pAge').value);
+            const g = document.getElementById('pGender').value;
+            const act = parseFloat(document.getElementById('pActivity').value);
+            const loss = parseFloat(document.getElementById('pFatLoss').value);
+
+            if(w && h && a) {
+                const goals = calculateGoals(w, h, a, g, act, loss);
+                document.getElementById('calcTargetCals').innerText = goals.targetCals;
+                document.getElementById('calcP').innerText = goals.protein;
+                document.getElementById('calcC').innerText = goals.carbs;
+                document.getElementById('calcF').innerText = goals.fat;
+                D.computedGoalsBox.classList.remove('hidden');
+            }
+        }
+
+        D.profileForm.addEventListener('input', updateProfileGoalPreview);
+
+        D.profileForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!state.userId) { showToast("Not authenticated", "error"); return; }
+            
+            const pData = {
+                weight: parseFloat(document.getElementById('pWeight').value),
+                height: parseFloat(document.getElementById('pHeight').value),
+                age: parseFloat(document.getElementById('pAge').value),
+                gender: document.getElementById('pGender').value,
+                handLength: parseFloat(document.getElementById('pHandLength').value),
+                handWidth: parseFloat(document.getElementById('pHandWidth').value),
+                targetFatLoss: parseFloat(document.getElementById('pFatLoss').value),
+                activityLevel: parseFloat(document.getElementById('pActivity').value),
+            };
+
+            const goals = calculateGoals(pData.weight, pData.height, pData.age, pData.gender, pData.activityLevel, pData.targetFatLoss);
+            const finalProfile = { ...pData, goals };
+
+            if (isLocalMode) {
+                state.profile = finalProfile;
+                saveLocalData();
+                updateDashboardStats();
+                showToast("Profile saved on this device.", "success");
+                switchTab('dashboard');
+                return;
+            }
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', state.userId, 'profile', 'data'), finalProfile);
+                showToast("Profile saved successfully!", "success");
+                switchTab('dashboard');
+            } catch(e) {
+                console.error(e);
+                showToast("Error saving profile", "error");
+            }
+        });
+
+        // === Image Upload & Gemini Logic ===
+        let currentBase64Image = null;
+
+        function getApiSettings() {
+            return {
+                key: localStorage.getItem(LOCAL_API_KEY) || '',
+                model: localStorage.getItem(LOCAL_MODEL_KEY) || 'gemini-2.0-flash'
+            };
+        }
+
+        function refreshApiStatus() {
+            const settings = getApiSettings();
+            const hint = document.getElementById('apiHint');
+            hint.textContent = settings.key ? `Ready to analyze with ${settings.model}.` : 'Add a Gemini API key in API & Local Setup before analyzing.';
+            hint.className = `text-xs text-center ${settings.key ? 'text-emerald-600' : 'text-slate-500'}`;
+        }
+
+        function initApiSetup() {
+            const keyInput = document.getElementById('geminiApiKey');
+            const modelInput = document.getElementById('geminiModel');
+            const settings = getApiSettings();
+            keyInput.value = settings.key;
+            modelInput.value = settings.model;
+            document.getElementById('apiSetupForm').addEventListener('submit', (event) => {
+                event.preventDefault();
+                const key = keyInput.value.trim();
+                if (!key) {
+                    showToast('Paste a Gemini API key first.', 'warning');
+                    return;
+                }
+                localStorage.setItem(LOCAL_API_KEY, key);
+                localStorage.setItem(LOCAL_MODEL_KEY, modelInput.value);
+                refreshApiStatus();
+                showToast('API settings saved in this browser.', 'success');
+            });
+            document.getElementById('clearApiKey').addEventListener('click', () => {
+                localStorage.removeItem(LOCAL_API_KEY);
+                keyInput.value = '';
+                refreshApiStatus();
+                showToast('Saved API key removed.', 'success');
+            });
+            document.getElementById('toggleApiKey').addEventListener('click', () => {
+                keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
+            });
+            document.getElementById('copyLocalCommand').addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText('cd "Diet Tracker" && python3 -m http.server 8080');
+                    showToast('Local launch command copied.', 'success');
+                } catch {
+                    showToast('Copy is unavailable here. Select the command manually.', 'warning');
+                }
+            });
+            refreshApiStatus();
+        }
+
+        initApiSetup();
+
+        D.imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                currentBase64Image = event.target.result;
+                D.imagePreview.src = currentBase64Image;
+                D.imagePreview.classList.remove('hidden');
+                D.uploadPlaceholder.classList.add('opacity-0');
+                D.analyzeBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            document.getElementById('dropZone').addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        document.getElementById('dropZone').addEventListener('drop', (e) => {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            D.imageInput.files = files;
+            const event = new Event('change');
+            D.imageInput.dispatchEvent(event);
+        });
+
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok && response.status === 429) {
+                        const delay = Math.pow(2, i) * 1000;
+                        await new Promise(res => setTimeout(res, delay));
+                        continue;
+                    }
+                    return response;
+                } catch (err) {
+                    if (i === maxRetries - 1) throw err;
+                    await new Promise(res => setTimeout(res, Math.pow(2, i) * 1000));
+                }
+            }
+            throw new Error("Max retries reached");
+        }
+
+        D.analyzeBtn.addEventListener('click', async () => {
+            if(!currentBase64Image) return;
+            if(!state.profile) {
+                showToast("Please setup your profile first so AI knows your hand scale.", "warning");
+                switchTab('profile');
+                return;
+            }
+            const apiSettings = getApiSettings();
+            if (!apiSettings.key) {
+                showToast('Add your Gemini API key first.', 'warning');
+                switchTab('setup');
+                return;
+            }
+
+            setAnalysisState('loading');
+            
+            try {
+                // Extract base64 without prefix
+                const base64Data = currentBase64Image.split(',')[1];
+                
+                const prompt = `Analyze this food image. The user's hand is included for scale. 
+User Profile Info: Gender: ${state.profile.gender}, Hand Length: ${state.profile.handLength}cm, Hand Width: ${state.profile.handWidth}cm.
+Estimate the portion size based on the hand. Then estimate the nutritional values.
+Respond STRICTLY in JSON format matching this schema:
+{
+    "foodName": "String (General name of the meal)",
+    "calories": Number (estimated total calories),
+    "protein": Number (grams),
+    "carbs": Number (grams),
+    "fat": Number (grams),
+    "emoji": "String (A single emoji representing the main food item)",
+    "recommendation": "String (Brief actionable advice, e.g. 'Good protein, but add more fiber like broccoli next time.')"
+}`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType: "image/jpeg", data: base64Data } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json"
+                    }
+                };
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(apiSettings.model)}:generateContent?key=${encodeURIComponent(apiSettings.key)}`;
+
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0) {
+                    const jsonStr = result.candidates[0].content.parts[0].text;
+                    const parsed = JSON.parse(jsonStr);
+                    
+                    state.currentPendingMeal = {
+                        ...parsed,
+                        timestamp: Date.now(),
+                        dateStr: new Date().toISOString().split('T')[0] // YYYY-MM-DD
+                    };
+                    
+                    displayAnalysisResults(parsed);
+                } else {
+                    throw new Error("Invalid API response");
+                }
+
+            } catch(e) {
+                console.error(e);
+                showToast("Failed to analyze image. Try again.", "error");
+                setAnalysisState('empty');
+            }
+        });
+
+        function setAnalysisState(st) {
+            D.loadingState.classList.add('hidden');
+            D.emptyResultState.classList.add('hidden');
+            D.actualResults.classList.add('hidden');
+            D.analyzeBtn.disabled = (st === 'loading');
+
+            if(st === 'loading') D.loadingState.classList.remove('hidden');
+            else if(st === 'empty') D.emptyResultState.classList.remove('hidden');
+            else if(st === 'results') D.actualResults.classList.remove('hidden');
+        }
+
+        function displayAnalysisResults(data) {
+            setAnalysisState('results');
+            document.getElementById('resultFoodName').innerText = data.foodName;
+            document.getElementById('resCals').innerText = `${data.calories} kcal`;
+            document.getElementById('resProtein').innerText = `${data.protein}g`;
+            document.getElementById('resCarbs').innerText = `${data.carbs}g`;
+            document.getElementById('resFat').innerText = `${data.fat}g`;
+            document.getElementById('resultEmoji').innerText = data.emoji || '🍽️';
+            document.getElementById('resRecommendation').innerText = data.recommendation;
+        }
+
+        D.discardBtn.addEventListener('click', () => {
+            currentBase64Image = null;
+            state.currentPendingMeal = null;
+            D.imageInput.value = "";
+            D.imagePreview.src = "";
+            D.imagePreview.classList.add('hidden');
+            D.uploadPlaceholder.classList.remove('opacity-0');
+            D.analyzeBtn.disabled = true;
+            setAnalysisState('empty');
+        });
+
+        D.saveMealBtn.addEventListener('click', async () => {
+            if(!state.userId || !state.currentPendingMeal) return;
+
+            if (isLocalMode) {
+                state.currentPendingMeal.id = `local-${Date.now()}`;
+                state.allMeals.unshift(state.currentPendingMeal);
+                const todayStr = new Date().toISOString().split('T')[0];
+                state.todayMeals = state.allMeals.filter(m => m.dateStr === todayStr);
+                saveLocalData();
+                renderTodayMeals();
+                updateDashboardStats();
+                showToast("Meal saved on this device.", "success");
+                D.discardBtn.click();
+                return;
+            }
+
+            try {
+                const mealRef = collection(db, 'artifacts', appId, 'users', state.userId, 'meals');
+                await addDoc(mealRef, state.currentPendingMeal);
+                showToast("Meal logged successfully!", "success");
+                D.discardBtn.click(); // Reset UI
+            } catch(e) {
+                console.error(e);
+                showToast("Error saving meal.", "error");
+            }
+        });
+
+        // === Data Loading & Dashboard Stats ===
+        function loadMeals() {
+            if (!state.userId) return;
+            const mealsRef = collection(db, 'artifacts', appId, 'users', state.userId, 'meals');
+            
+            // Simple query rule: fetch all, filter in memory due to Firestore complex query limitations
+            onSnapshot(mealsRef, (snapshot) => {
+                const all = [];
+                snapshot.forEach(doc => {
+                    all.push({ id: doc.id, ...doc.data() });
+                });
+                
+                state.allMeals = all.sort((a,b) => b.timestamp - a.timestamp);
+                
+                // Filter for today
+                const todayStr = new Date().toISOString().split('T')[0];
+                state.todayMeals = state.allMeals.filter(m => m.dateStr === todayStr);
+                
+                renderTodayMeals();
+                updateDashboardStats();
+                if(document.getElementById('calendar').classList.contains('active')) {
+                    renderCalendar();
+                }
+            }, (error) => {
+                console.error("Error fetching meals:", error);
+            });
+        }
+
+        function renderTodayMeals() {
+            D.todaysMealsList.innerHTML = '';
+            if(state.todayMeals.length === 0) {
+                D.todaysMealsList.innerHTML = '<p class="text-sm text-slate-400 italic">No meals logged today yet.</p>';
+                return;
+            }
+
+            state.todayMeals.forEach(meal => {
+                const el = document.createElement('div');
+                el.className = "bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between";
+                el.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="text-3xl bg-slate-50 w-12 h-12 rounded-xl flex items-center justify-center">${meal.emoji || '🍽️'}</div>
+                        <div>
+                            <div class="font-bold text-slate-800 capitalize">${meal.foodName}</div>
+                            <div class="text-xs text-slate-500">${meal.calories} kcal • P:${meal.protein}g C:${meal.carbs}g F:${meal.fat}g</div>
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-400">
+                        ${new Date(meal.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                    </div>
+                `;
+                D.todaysMealsList.appendChild(el);
+            });
+        }
+
+        function updateDashboardStats() {
+            if(!state.profile || !state.profile.goals) return;
+
+            const target = state.profile.goals;
+            let sumCals = 0, sumP = 0, sumC = 0, sumF = 0;
+            
+            state.todayMeals.forEach(m => {
+                sumCals += m.calories || 0;
+                sumP += m.protein || 0;
+                sumC += m.carbs || 0;
+                sumF += m.fat || 0;
+            });
+
+            const calsLeft = Math.max(0, target.targetCals - sumCals);
+            document.getElementById('dashCalsLeft').innerText = calsLeft;
+            document.getElementById('dashProtein').innerText = sumP;
+            document.getElementById('dashTargetProtein').innerText = `/ ${target.protein}g`;
+            document.getElementById('dashCarbs').innerText = sumC;
+            document.getElementById('dashTargetCarbs').innerText = `/ ${target.carbs}g`;
+            document.getElementById('dashFat').innerText = sumF;
+            document.getElementById('dashTargetFat').innerText = `/ ${target.fat}g`;
+
+            // Progress Bars
+            const cPct = Math.min(100, (sumCals / target.targetCals) * 100);
+            const pPct = Math.min(100, (sumP / target.protein) * 100);
+            const carbPct = Math.min(100, (sumC / target.carbs) * 100);
+            const fPct = Math.min(100, (sumF / target.fat) * 100);
+
+            document.getElementById('dashCalsBar').style.width = `${cPct}%`;
+            document.getElementById('dashCalsBar').className = `h-1.5 rounded-full ${cPct > 100 ? 'bg-red-500' : 'bg-blue-500'}`;
+            
+            document.getElementById('dashProteinBar').style.width = `${pPct}%`;
+            document.getElementById('dashCarbsBar').style.width = `${carbPct}%`;
+            document.getElementById('dashFatBar').style.width = `${fPct}%`;
+        }
+
+        // === Calendar Logic ===
+        D.prevMonthBtn.addEventListener('click', () => changeMonth(-1));
+        D.nextMonthBtn.addEventListener('click', () => changeMonth(1));
+
+        function changeMonth(delta) {
+            state.currentMonth.setMonth(state.currentMonth.getMonth() + delta);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            D.calendarGrid.innerHTML = '';
+            
+            const year = state.currentMonth.getFullYear();
+            const month = state.currentMonth.getMonth(); // 0-11
+            
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            D.calendarMonthYear.innerText = `${monthNames[month]} ${year}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            // Group meals by date string
+            const mealsByDate = {};
+            state.allMeals.forEach(m => {
+                if(!mealsByDate[m.dateStr]) mealsByDate[m.dateStr] = [];
+                mealsByDate[m.dateStr].push(m);
+            });
+
+            // Empty slots before 1st
+            for(let i=0; i<firstDay; i++) {
+                const cell = document.createElement('div');
+                cell.className = "border-b border-r border-slate-100 bg-slate-50/50 p-2 min-h-[100px]";
+                D.calendarGrid.appendChild(cell);
+            }
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const targetCals = state.profile?.goals?.targetCals || 2000;
+
+            for(let d=1; d<=daysInMonth; d++) {
+                const dateStr = `${year}-${String(month+1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const meals = mealsByDate[dateStr] || [];
+                const isToday = dateStr === todayStr;
+
+                let dayCals = 0;
+                let emojis = '';
+                meals.forEach((m, idx) => {
+                    dayCals += m.calories;
+                    if(idx < 3) emojis += `<span class="text-xl leading-none inline-block transform hover:scale-125 transition-transform">${m.emoji || '🍽️'}</span>`;
+                });
+                if(meals.length > 3) emojis += `<span class="text-xs text-slate-400 ml-1">+${meals.length-3}</span>`;
+
+                let bgClass = "bg-white hover:bg-slate-50";
+                if(isToday) bgClass = "bg-blue-50/30";
+                
+                // Color indication for calories
+                let calColorClass = "text-slate-500";
+                if(meals.length > 0) {
+                    if(dayCals > targetCals + 100) calColorClass = "text-red-500 font-medium";
+                    else if(dayCals >= targetCals * 0.8) calColorClass = "text-green-600 font-medium";
+                    else calColorClass = "text-blue-500 font-medium";
+                }
+
+                const cell = document.createElement('div');
+                cell.className = `border-b border-r border-slate-100 p-2 cursor-pointer transition-colors flex flex-col ${bgClass}`;
+                cell.onclick = () => openDayModal(dateStr, meals, dayCals, targetCals);
+                
+                cell.innerHTML = `
+                    <div class="flex justify-between items-start mb-1">
+                        <span class="text-xs font-semibold ${isToday ? 'bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center -ml-1 -mt-1' : 'text-slate-600'}">${d}</span>
+                        ${meals.length > 0 ? `<span class="text-[10px] ${calColorClass}">${dayCals}</span>` : ''}
+                    </div>
+                    <div class="flex-1 flex flex-wrap content-start gap-1 mt-1">
+                        ${emojis}
+                    </div>
+                `;
+                D.calendarGrid.appendChild(cell);
+            }
+        }
+
+        function openDayModal(dateStr, meals, totalCals, targetCals) {
+            document.getElementById('modalDateTitle').innerText = new Date(dateStr).toLocaleDateString(undefined, {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'});
+            const list = document.getElementById('modalMealsList');
+            list.innerHTML = '';
+
+            if(meals.length === 0) {
+                list.innerHTML = '<div class="text-center text-slate-400 py-8">No meals recorded for this day.</div>';
+            } else {
+                // Summary header
+                const pct = Math.min(100, Math.round((totalCals / targetCals) * 100));
+                let colorClass = "bg-blue-500";
+                if(totalCals > targetCals + 100) colorClass = "bg-red-500";
+                else if (totalCals > targetCals * 0.8) colorClass = "bg-green-500";
+
+                list.innerHTML = `
+                    <div class="bg-slate-50 p-4 rounded-xl mb-4 border border-slate-100">
+                        <div class="flex justify-between text-sm mb-2">
+                            <span class="font-medium">Total Calories</span>
+                            <span class="font-bold">${totalCals} / ${targetCals} kcal</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full">
+                            <div class="${colorClass} h-2 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+
+                meals.forEach(m => {
+                    const el = document.createElement('div');
+                    el.className = "border border-slate-100 p-4 rounded-xl";
+                    el.innerHTML = `
+                        <div class="flex gap-4">
+                            <div class="text-3xl">${m.emoji || '🍽️'}</div>
+                            <div class="flex-1">
+                                <div class="font-bold capitalize">${m.foodName}</div>
+                                <div class="text-xs text-slate-500 mt-1">${m.calories} kcal | P:${m.protein}g | C:${m.carbs}g | F:${m.fat}g</div>
+                                ${m.recommendation ? `<div class="mt-2 text-xs bg-blue-50 text-blue-800 p-2 rounded-lg"><i data-lucide="sparkles" class="w-3 h-3 inline mr-1"></i>${m.recommendation}</div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    list.appendChild(el);
+                });
+                lucide.createIcons({root: list});
+            }
+            D.modal.classList.remove('hidden');
+        }
+
+        D.closeModals.forEach(btn => {
+            btn.addEventListener('click', () => D.modal.classList.add('hidden'));
+        });
+        D.modal.addEventListener('click', (e) => {
+            if(e.target === D.modal) D.modal.classList.add('hidden');
+        });
+
+    </script>
+</body>
+</html>
